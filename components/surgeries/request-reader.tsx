@@ -838,12 +838,26 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
                       <div className="flex flex-col gap-2">
                         {draft.materials.map((m) => (
                           <div key={m.id} className={cn("rounded-lg border p-2", m.conf !== "high" ? "border-amber-500/40 bg-amber-500/5" : "border-border")}>
-                            <div className="flex flex-wrap gap-2">
-                              <input className={cn(inputCls, "min-w-40 flex-1")} value={m.name} placeholder="material" aria-label="Nome do material" onChange={(e) => patchMat(m.id, { name: e.target.value })} />
-                              <input className={cn(inputCls, "w-16 shrink-0")} inputMode="decimal" value={m.quantity} aria-label="Quantidade" onChange={(e) => patchMat(m.id, { quantity: e.target.value })} />
-                              <input className={cn(inputCls, "min-w-32 flex-1")} value={m.details} placeholder="marca / medida (opcional)" aria-label="Marca ou medida" onChange={(e) => patchMat(m.id, { details: e.target.value })} />
-                              <input className={cn(inputCls, "min-w-32 flex-1")} value={m.supplier} list="rd-suppliers" placeholder="fornecedor (opcional)" aria-label="Fornecedor" onChange={(e) => patchMat(m.id, { supplier: e.target.value })} />
-                              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Remover material" onClick={() => patch("materials", draft.materials.filter((x) => x.id !== m.id))}>
+                            <div className="flex items-start gap-2">
+                              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-[1fr_4.5rem] xl:grid-cols-[2fr_4.5rem_1.5fr_1fr]">
+                                <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground sm:col-span-2 xl:col-span-1">
+                                  Nome do material
+                                  <textarea rows={2} className={cn(inputCls, "h-auto min-h-[2.5rem] resize-y py-2 text-sm font-normal text-foreground")} value={m.name} placeholder="material" onChange={(e) => patchMat(m.id, { name: e.target.value })} />
+                                </label>
+                                <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                                  Qtd.
+                                  <input className={cn(inputCls, "text-sm font-normal text-foreground")} inputMode="decimal" value={m.quantity} onChange={(e) => patchMat(m.id, { quantity: e.target.value })} />
+                                </label>
+                                <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                                  Marca / medida
+                                  <textarea rows={2} className={cn(inputCls, "h-auto min-h-[2.5rem] resize-y py-2 text-sm font-normal text-foreground")} value={m.details} placeholder="opcional" onChange={(e) => patchMat(m.id, { details: e.target.value })} />
+                                </label>
+                                <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                                  Fornecedor
+                                  <input className={cn(inputCls, "text-sm font-normal text-foreground")} value={m.supplier} list="rd-suppliers" placeholder="opcional" onChange={(e) => patchMat(m.id, { supplier: e.target.value })} />
+                                </label>
+                              </div>
+                              <Button type="button" variant="ghost" size="icon" className="mt-5 h-9 w-9 shrink-0" aria-label="Remover material" onClick={() => patch("materials", draft.materials.filter((x) => x.id !== m.id))}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
