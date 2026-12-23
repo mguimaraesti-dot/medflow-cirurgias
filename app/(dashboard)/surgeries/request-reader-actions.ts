@@ -21,6 +21,7 @@ import { createPatient } from "@/lib/data/patients";
 import type { RequestAnalysis, RequestExtraction } from "@/lib/surgery-request-types";
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 /** A leitura por IA está configurada (chave da API presente no servidor)? */
 export async function isRequestReaderAvailableAction(): Promise<boolean> {
@@ -45,14 +46,16 @@ export async function readSurgeryRequestPhotoAction(
 
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return { error: "Selecione a foto do pedido." };
-  if (!isAllowedMedia(file.type)) return { error: "Use uma imagem JPG, PNG ou WebP." };
-  if (file.size > MAX_BYTES) return { error: "Imagem grande demais (máx. 5 MB)." };
+  if (!isAllowedMedia(file.type)) return { error: "Use uma imagem JPG, PNG, WebP ou um PDF." };
+  if (file.type === "application/pdf" ? file.size > MAX_PDF_BYTES : file.size > MAX_BYTES) {
+    return { error: file.type === "application/pdf" ? "PDF grande demais (máx. 10 MB)." : "Imagem grande demais (máx. 5 MB)." };
+  }
 
   try {
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
     const extraction = await readSurgeryRequest(base64, file.type);
     if (extraction.procedures.length === 0 && !extraction.patient_name && extraction.materials.length === 0) {
-      return { error: "Não consegui ler dados nessa imagem. Tente uma foto mais nítida, de frente e bem iluminada." };
+      return { error: "Não consegui ler dados nessa imagem. Tente uma foto mais nítida, de frente e bem iluminada, ou outro arquivo." };
     }
     return { extraction };
   } catch (e) {

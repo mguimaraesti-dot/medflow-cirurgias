@@ -530,7 +530,7 @@ export function SurgeryForm({
               <RequestReader onApply={applyReader} />
             </div>
           ) : null}
-          <input ref={guidePhotoRef} type="file" name="guide_photo" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" />
+          <input ref={guidePhotoRef} type="file" name="guide_photo" accept="image/*,application/pdf" className="hidden" tabIndex={-1} aria-hidden="true" />
           {guidePhotoName ? (
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               A foto da guia será anexada a esta cirurgia ao salvar.

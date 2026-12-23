@@ -357,8 +357,9 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
     reset();
     startTransition(async () => {
       try {
-        const small = await shrinkImage(file);
-        setPreview(URL.createObjectURL(small));
+        const isPdf = file.type === "application/pdf";
+        const small = isPdf ? file : await shrinkImage(file);
+        setPreview(isPdf ? null : URL.createObjectURL(small));
         setGuideFile(small);
         const fd = new FormData();
         fd.set("image", small);
@@ -608,7 +609,9 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
       materials,
       createdProcedures,
       createdPatient,
-      guideFile: guideFile ? new File([guideFile], "guia-pedido-cirurgico.jpg", { type: guideFile.type || "image/jpeg" }) : null,
+      guideFile: guideFile
+        ? new File([guideFile], guideFile.type === "application/pdf" ? "pedido-orcamento.pdf" : "guia-pedido-cirurgico.jpg", { type: guideFile.type || "image/jpeg" })
+        : null,
     });
     toast.success("Dados do pedido aplicados. Revise o formulário antes de salvar.");
     setOpen(false);
@@ -681,7 +684,7 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
           <input
             ref={inputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
             className="hidden"
             onChange={(e) => {
               handleFile(e.target.files?.[0]);
@@ -703,14 +706,14 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
                 ) : (
                   <>
                     <div>
-                      <p className="text-base font-semibold text-foreground">Envie a foto da guia</p>
+                      <p className="text-base font-semibold text-foreground">Envie a guia ou o orçamento</p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        De frente, bem iluminada e com a guia inteira na imagem. Aceita JPG, PNG ou WebP.
+                        Foto da guia (de frente, bem iluminada e inteira) ou orçamento/pedido em PDF. Aceita JPG, PNG, WebP e PDF.
                       </p>
                     </div>
                     <Button type="button" className="h-11" onClick={() => inputRef.current?.click()}>
                       <Camera className="mr-2 h-4 w-4" />
-                      Escolher foto ou tirar agora
+                      Escolher arquivo ou tirar foto
                     </Button>
                   </>
                 )}

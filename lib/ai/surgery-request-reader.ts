@@ -1,7 +1,7 @@
 import type { Confidence, RequestExtraction } from "@/lib/surgery-request-types";
 
 const MODEL = "claude-sonnet-5-5";
-const ALLOWED_MEDIA = ["image/jpeg", "image/png", "image/webp"] as const;
+const ALLOWED_MEDIA = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 export type AllowedMedia = (typeof ALLOWED_MEDIA)[number];
 
 export function isAllowedMedia(type: string): type is AllowedMedia {
@@ -92,9 +92,10 @@ const TOOL = {
   },
 } as const;
 
-const SYSTEM = `Você lê fotos de guias médicas brasileiras (Guia SP/SADT e Guia de Solicitação de Internação) preenchidas à mão por um cirurgião.
+const SYSTEM = `Você lê documentos de pedido cirúrgico brasileiros: (a) fotos de guias (Guia SP/SADT e Guia de Solicitação de Internação) preenchidas à mão por um cirurgião; (b) ORÇAMENTOS/pedidos digitados (PDF ou imagem), em texto corrido.
 Regras:
-- Transcreva SOMENTE o que está escrito à mão. Não invente nem complete nada.
+- Transcreva SOMENTE o que está escrito no documento. Não invente nem complete nada.
+- Em ORÇAMENTO digitado: guide_type = "outro"; patient_name = campo Paciente; procedures = o procedimento principal descrito (tuss_code null quando não houver código; description = texto do procedimento); clinical_indication = null se o documento não trouxer indicação clínica; materials = SOMENTE os materiais específicos/OPME listados como incluídos (ex.: faca de dissecção, pinça hemostática, com a marca em details). NÃO inclua taxas, honorários, sala, medicações, materiais básicos nem nada listado como "não incluso". Itens não inclusos (ex.: clipes) vão em observations como "Não incluso no orçamento: ...". Valores em reais, local e data não são materiais: ignore-os.
 - Ignore carimbos e assinaturas (nome e CRM do médico NÃO são o paciente).
 - Se algo estiver ilegível ou duvidoso, use null e descreva a dúvida em legibility_notes.
 - Informe a confiança de cada campo: high só se estiver nítido; medium se provável mas convém conferir; low se estiver incerto. Seja conservador: letra manuscrita raramente é high.
@@ -128,8 +129,10 @@ export async function readSurgeryRequest(
         {
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
-            { type: "text", text: "Leia esta guia e registre os dados." },
+            mediaType === "application/pdf"
+              ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: imageBase64 } }
+              : { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
+            { type: "text", text: "Leia este documento (guia ou orçamento) e registre os dados." },
           ],
         },
       ],

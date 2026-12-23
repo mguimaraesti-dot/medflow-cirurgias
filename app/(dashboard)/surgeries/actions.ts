@@ -184,8 +184,8 @@ export async function createSurgeryAction(
   if (
     guidePhoto instanceof File &&
     guidePhoto.size > 0 &&
-    guidePhoto.size <= 5 * 1024 * 1024 &&
-    guidePhoto.type.startsWith("image/")
+    guidePhoto.size <= 10 * 1024 * 1024 &&
+    (guidePhoto.type.startsWith("image/") || guidePhoto.type === "application/pdf")
   ) {
     try {
       const user = await getCurrentUser();
@@ -193,7 +193,7 @@ export async function createSurgeryAction(
         supabase,
         surgeryId,
         guidePhoto,
-        "Guia de pedido cirúrgico (foto lida pela IA)",
+        guidePhoto.type === "application/pdf" ? "Pedido/orçamento (PDF lido pela IA)" : "Guia de pedido cirúrgico (foto lida pela IA)",
         user?.id ?? null
       );
     } catch (e) {
