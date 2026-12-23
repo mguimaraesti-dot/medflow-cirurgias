@@ -298,6 +298,7 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>("upload");
   const [preview, setPreview] = useState<string | null>(null);
+  const [previewIsPdf, setPreviewIsPdf] = useState(false);
   const [guideFile, setGuideFile] = useState<File | null>(null);
   const [guideType, setGuideType] = useState<RequestExtraction["guide_type"]>("outro");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -359,7 +360,8 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
       try {
         const isPdf = file.type === "application/pdf";
         const small = isPdf ? file : await shrinkImage(file);
-        setPreview(isPdf ? null : URL.createObjectURL(small));
+        setPreview(URL.createObjectURL(small));
+        setPreviewIsPdf(isPdf);
         setGuideFile(small);
         const fd = new FormData();
         fd.set("image", small);
@@ -675,7 +677,7 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
               </span>
               <div className="min-w-0">
                 <DialogTitle>Leitura de guia por IA</DialogTitle>
-                <DialogDescription>Foto enviada ao serviço de IA só para a leitura; não é guardada.</DialogDescription>
+                <DialogDescription>O arquivo é enviado ao serviço de IA só para a leitura. Ele só é guardado se você aplicar os dados na cirurgia.</DialogDescription>
               </div>
             </div>
             <Stepper step={step} />
@@ -726,8 +728,18 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
             ) : null}
 
             {step !== "upload" && draft ? (
-              <div className="grid grid-cols-1 gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
-                {preview ? <GuideImageViewer src={preview} className="lg:sticky lg:top-0 lg:self-start" /> : null}
+              <div className={cn("grid grid-cols-1 gap-4 p-3 sm:p-4", preview && "lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]")}>
+                {preview ? (
+                  previewIsPdf ? (
+                    <iframe
+                      src={preview}
+                      title="Documento enviado"
+                      className="h-[70vh] w-full rounded-xl border border-border bg-white lg:sticky lg:top-0 lg:self-start"
+                    />
+                  ) : (
+                    <GuideImageViewer src={preview} className="lg:sticky lg:top-0 lg:self-start" />
+                  )
+                ) : null}
 
                 {/* ============ ETAPA 2: conferir a leitura ============ */}
                 {step === "validate" ? (
@@ -735,9 +747,9 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
                     <div className="flex items-start gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
                       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <div>
-                        <p className="font-semibold text-foreground">Dados extraídos da foto</p>
+                        <p className="font-semibold text-foreground">Dados extraídos do documento</p>
                         <p className="text-xs text-muted-foreground">
-                          Compare com a guia ao lado e corrija o que estiver errado. Só depois de confirmar o sistema
+                          Compare com o documento ao lado e corrija o que estiver errado. Só depois de confirmar o sistema
                           busca e cadastra paciente, procedimentos e materiais.
                         </p>
                       </div>
@@ -792,8 +804,9 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
                                   aria-label="Código TUSS"
                                   onChange={(e) => patchProc(p.id, { code: e.target.value })}
                                 />
-                                <input
-                                  className={cn(inputCls, "flex-1")}
+                                <textarea
+                                  rows={2}
+                                  className={cn(inputCls, "h-auto min-h-[2.5rem] flex-1 resize-y py-2")}
                                   value={p.description}
                                   placeholder="descrição"
                                   aria-label="Descrição do procedimento"
@@ -1370,11 +1383,11 @@ export function RequestReader({ onApply }: { onApply: (result: ReaderApplyResult
             <div className="flex flex-col gap-2 border-t border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-                <span>Conferi os dados com a foto e estão corretos.</span>
+                <span>Conferi os dados com o documento e estão corretos.</span>
               </label>
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 <Button type="button" variant="outline" className="h-10" disabled={pending} onClick={() => { reset(); inputRef.current?.click(); }}>
-                  Usar outra foto
+                  Usar outro arquivo
                 </Button>
                 <Button type="button" className="h-10" disabled={pending || !confirmed} onClick={advance}>
                   {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
